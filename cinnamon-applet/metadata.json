@@ -1,0 +1,7 @@
+{
+  "uuid": "mintspeed@martin",
+  "name": "MintSpeed",
+  "description": "Lightweight network download and upload speed indicator",
+  "version": 1,
+  "max-instances": 1
+}
