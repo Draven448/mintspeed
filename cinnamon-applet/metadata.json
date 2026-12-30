@@ -1,7 +1,7 @@
 {
-  "uuid": "mintspeed@martin",
+  "uuid": "mintspeed@local",
   "name": "MintSpeed",
-  "description": "Lightweight network download and upload speed indicator",
-  "version": 1,
+  "description": "Lightweight network speed, usage and interface monitor",
+  "version": 2,
   "max-instances": 1
 }

@@ -1,36 +1,21 @@
-# MintSpeed
+# MintSpeed 2.0
 
-MintSpeed is a lightweight network speed indicator for the Cinnamon desktop.
-It combines a small Rust engine, which reads Linux network counters, with a
-Cinnamon panel applet that shows download and upload rates.
+MintSpeed combines a small Rust engine with a Cinnamon panel applet. It shows
+download and upload speeds and adds persistent usage and interface details.
 
 ## Features
 
 - Download and upload speeds in the Cinnamon panel
-- 1-second update interval
-- Right-click unit selection:
-  - `KB/s`
-  - `MB/s`
-  - `Mb/s`
-- Automatically starts when the applet is loaded
-- Remembers the selected unit
-- No external runtime dependencies or network requests
+- Peak download and upload speeds since the engine started
+- Daily upload/download totals saved across restarts
+- 60-sample download and upload sparklines
+- Default-route interface and IPv4 address
+- Combined daily upload/download alerts
+- Right-click unit and alert selection
+- Existing `KB/s`, `MB/s`, or `Mb/s` setting preserved on upgrade
 
-## How it works
-
-The Rust engine reads byte counters from `/sys/class/net/*/statistics`. It
-ignores the loopback interface and interfaces whose `operstate` is `down`.
-Every second, it calculates the receive and transmit delta for each active
-interface and reports the interface with the greatest combined traffic.
-
-The engine writes two tab-separated values to standard output:
-
-```text
-download_bytes_per_second    upload_bytes_per_second
-```
-
-The Cinnamon applet reads that output and formats the values using the selected
-display unit.
+The engine has no third-party crate dependencies. It reads Linux counters from
+`/sys/class/net` and uses `date`, `ip`, and `notify-send`.
 
 ## Requirements
 
@@ -47,7 +32,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 Restart your terminal after installation, or reload your shell configuration,
 before continuing.
 
-## Quick install
+## Upgrade or install
 
 From the repository root:
 
@@ -55,47 +40,27 @@ From the repository root:
 ./install.sh
 ```
 
-The installer builds the release binary and copies the files into:
+The engine is installed at `~/.local/bin/mintspeed-engine`, and the applet at
+`~/.local/share/cinnamon/applets/mintspeed@local`.
 
-- Engine: `~/.local/bin/mintspeed-engine`
-- Applet: `~/.local/share/cinnamon/applets/mintspeed@martin`
+Remove the old applet from the panel and add MintSpeed again, or log out and
+back in if Cinnamon does not detect the 2.0 applet immediately.
 
-After installation:
+## Alerts
 
-1. Open **System Settings**.
-2. Open **Applets**.
-3. Find **MintSpeed**.
-4. Add it to the Cinnamon panel.
+Right-click MintSpeed and choose **Daily data alert**:
 
-If the applet is not listed immediately, restart Cinnamon by pressing
-<kbd>Alt</kbd>+<kbd>F2</kbd>, entering `r`, and pressing <kbd>Enter</kbd>.
-Logging out and back in also refreshes the applet list.
+- Off
+- 500 MB
+- 1 GB
+- 2 GB
+- 5 GB
+- 10 GB
 
-## Manual install
-
-### 1. Build the engine
-
-```bash
-cd engine
-cargo build --release
-```
-
-### 2. Install the engine
-
-```bash
-mkdir -p ~/.local/bin
-install -m 755 target/release/mintspeed-engine ~/.local/bin/mintspeed-engine
-cd ..
-```
-
-### 3. Install the applet
-
-```bash
-mkdir -p ~/.local/share/cinnamon/applets/mintspeed@martin
-cp cinnamon-applet/* ~/.local/share/cinnamon/applets/mintspeed@martin/
-```
-
-Then add the applet through **System Settings -> Applets**.
+The threshold is combined daily download plus upload. It notifies once per day
+and defaults to 1 GB. Daily state is stored at
+`~/.local/state/mintspeed/daily`; the threshold is stored at
+`~/.config/mintspeed/limit_bytes`.
 
 ## Usage
 
@@ -105,7 +70,7 @@ The panel label displays download and upload activity:
 ↓ 12.3 KB/s  ↑ 1.2 KB/s
 ```
 
-- Right-click the applet to change the display unit.
+- Right-click the applet to change the display unit or data alert.
 - The choice is stored at `~/.config/mintspeed/unit`.
 - The default unit is `KB/s`.
 - Add or remove the applet using **System Settings -> Applets**.
@@ -132,11 +97,10 @@ Run the engine directly:
 cargo run
 ```
 
-It prints one `rx_bytes tx_bytes` line per second. Example:
+It prints nine tab-separated fields per second:
 
 ```text
-12345 6789
-13000 7020
+rx tx peak_rx peak_tx daily_rx daily_tx interface ipv4 limit
 ```
 
 Run the Rust test/build checks:
@@ -184,7 +148,7 @@ The engine should print receive and transmit byte counts every second.
 Confirm that the applet directory name matches the UUID in `metadata.json`:
 
 ```text
-~/.local/share/cinnamon/applets/mintspeed@martin
+~/.local/share/cinnamon/applets/mintspeed@local
 ```
 
 Then restart Cinnamon or log out and back in.
@@ -214,7 +178,7 @@ Applets**. Then remove its files:
 
 ```bash
 rm -f ~/.local/bin/mintspeed-engine
-rm -rf ~/.local/share/cinnamon/applets/mintspeed@martin
+rm -rf ~/.local/share/cinnamon/applets/mintspeed@local
 rm -rf ~/.config/mintspeed
 ```
 
